@@ -511,6 +511,11 @@ class ContentManager {
         return databaseCache?.lights.first(where: { $0.type == lightType })
     }
 
+    /// All known light DB entries, sorted by type ascending. Used by the device-type picker UI.
+    func allLightDbItems() -> [NeewerLightDbItem] {
+        return (databaseCache?.lights ?? []).sorted(by: { $0.type < $1.type })
+    }
+
     func resolvedFxPatterns(for item: NeewerLightDbItem) -> [NamedPattern] {
         // Priority: fxPatterns (refs) > fxPreset > none
         if let refs = item.fxPatterns, !refs.isEmpty {

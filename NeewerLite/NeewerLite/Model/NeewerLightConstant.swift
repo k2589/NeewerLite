@@ -563,9 +563,9 @@ class NeewerLightConstant {
                 return lightType
             } 
             if nickName.contains("CB120B") {
-                lightType = 84
+                lightType = 70
                 return lightType
-            } 
+            }
             if nickName.contains("AP150C-2") {
                 lightType = 83
                 return lightType
