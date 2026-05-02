@@ -149,6 +149,33 @@ class NeewerLight: NSObject, ObservableNeewerLightProtocol {
         return _lightType
     }
 
+    /// User-chosen device type override (0 = auto-detect by nickname).
+    var userLightType: UInt8 {
+        return _userLightType
+    }
+
+    /// Override the auto-detected device type. Pass 0 to clear the override and
+    /// re-run nickname-based detection on next access. Triggers `_lightType.didSet`
+    /// so the supported FX / sources / music FX collections rebuild against the new
+    /// DB row immediately. Persistence happens via `getConfig` on the next save cycle.
+    public func setUserLightType(_ type: UInt8) {
+        _userLightType = type
+        // Reset cached collections so didSet repopulates them from the new type's DB row
+        // (the merge branches in `_lightType.didSet` would otherwise keep stale entries).
+        supportedFX.removeAll()
+        supportedSource.removeAll()
+        supportedMusicFX.removeAll()
+        if type > 0 {
+            _lightType = type
+        } else {
+            // Auto-detect: re-run nickname matcher and trigger didSet with the new value.
+            _lightType = NeewerLightConstant.getLightType(
+                nickName: nickName,
+                rawname: _rawName ?? "",
+                projectName: projectName)
+        }
+    }
+
     var supportedFX: [NeewerLightFX] = []
     var supportedMusicFX: [NeewerLightFX] = []
     var supportedSource: [NeewerLightSource] = []
@@ -181,6 +208,10 @@ class NeewerLight: NSObject, ObservableNeewerLightProtocol {
         }
         return _productId
     }
+
+    /// User-chosen device type, overriding nickname-based auto-detection.
+    /// 0 means "auto-detect" (no override). When > 0 it pins `_lightType` and survives restarts via `getConfig` / `init(_ config:)`.
+    private var _userLightType: UInt8 = 0
 
     private var _lightType: UInt8 = 0 {
         didSet {
@@ -412,12 +443,21 @@ class NeewerLight: NSObject, ObservableNeewerLightProtocol {
         return _macAddress ?? ""
     }
 
-    private lazy var ligthType: UInt8 = {
+    /// Internal type accessor used where the auto-detection logic must run lazily on first read.
+    /// Computed (not `lazy`) so that runtime overrides via `setUserLightType(_:)` are reflected immediately
+    /// — a `lazy var` would cache the value at first access and never reflect later changes.
+    private var ligthType: UInt8 {
+        if _userLightType > 0 {
+            if _lightType != _userLightType {
+                _lightType = _userLightType
+            }
+            return _lightType
+        }
         if _lightType <= 0 {
             _lightType = NeewerLightConstant.getLightType(nickName: nickName, rawname: _rawName ?? "", projectName: projectName)
         }
         return _lightType
-    }()
+    }
 
     init(_ peripheral: CBPeripheral, _ deviceCtlCharacteristic: CBCharacteristic, _ gattCharacteristic: CBCharacteristic) {
         super.init()
@@ -454,6 +494,9 @@ class NeewerLight: NSObject, ObservableNeewerLightProtocol {
             vals["musicChn"] = CodableValue.uint8Value(musicChannel)
             vals["srcChn"] = CodableValue.intValue(Int(sourceChannel.value))
             vals["lastTab"] = CodableValue.stringValue(lastTab)
+            if _userLightType > 0 {
+                vals["userType"] = CodableValue.uint8Value(_userLightType)
+            }
         } else {
             vals["type"] = CodableValue.uint8Value(_lightType)
             vals["nickname"] = CodableValue.stringValue(nickName)
@@ -471,6 +514,13 @@ class NeewerLight: NSObject, ObservableNeewerLightProtocol {
         _rawName = config["rawname"]?.stringValue ?? ""
         _identifier = config["identifier"]?.stringValue ?? ""
         isOn.value = config["on"]?.boolValue ?? false
+
+        // Restore user-chosen device type before any later code touches `ligthType`,
+        // so the lazy getter resolves to the override instead of nickname auto-detection.
+        if let userType = config["userType"]?.uint8Value, userType > 0 {
+            _userLightType = userType
+            _lightType = userType
+        }
 
         if let val = config["mod"]?.uint8Value {
             Logger.debug("load mod \(val)")
@@ -1148,11 +1198,13 @@ class NeewerLight: NSObject, ObservableNeewerLightProtocol {
     public func setBRR100LightValues(_ brr: CGFloat) {
         var cmd: Data = Data()
         if lightMode == .CCTMode {
-            if supportRGB {
-                cmd = getCCTLightCommand(brightness: brr, correlatedColorTemperature: CGFloat(cctValue.value))
-            } else {
-                cmd = getCCTOnlyLightCommand(brightness: brr, correlatedColorTemperature: CGFloat(cctValue.value))
-            }
+            // Forward to setCCTLightValues so DB / temporary command patterns are honored.
+            // Keeps in-app slider and Stream Deck /brightness on a single pattern-aware path,
+            // so pattern-driven devices (e.g. CB120B) get the correct byte format from any caller.
+            setCCTLightValues(brr: brr,
+                              cct: CGFloat(cctValue.value),
+                              gmm: CGFloat(gmmValue.value))
+            return
         } else if lightMode == .HSIMode {
             // For pattern-based lights (NH devices), resend full HSI with updated brightness
             if let pattern = findCommandPatternFromDB("hsi") {

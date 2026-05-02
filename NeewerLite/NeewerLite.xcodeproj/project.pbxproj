@@ -11,6 +11,7 @@
 		A7MCP0012F13A00000000001 /* MCPServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7MCP0012F13A00000000002 /* MCPServerTests.swift */; };
 		A708F58C2E3300A300564DCF /* CommandPatternParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A708F58B2E3300A300564DCF /* CommandPatternParser.swift */; };
 		A708F5902E333E8E00564DCF /* PatternEditorPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A708F58F2E333E8E00564DCF /* PatternEditorPanel.swift */; };
+		A7CB120B70AAAAAAAA0000A1 /* DeviceTypePickerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7CB120B70AAAAAAAA0000A2 /* DeviceTypePickerPanel.swift */; };
 		A76C38702E00000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A76C38712E00000000000001 /* SettingsView.swift */; };
 		A71B39BA275726800005E271 /* Atomics in Frameworks */ = {isa = PBXBuildFile; productRef = A71B39B9275726800005E271 /* Atomics */; };
 		A730F7FE2AE79173009CA529 /* NeewerLightConstant.swift in Sources */ = {isa = PBXBuildFile; fileRef = A730F7FD2AE79173009CA529 /* NeewerLightConstant.swift */; };
@@ -90,6 +91,7 @@
 		A7MCP0012F13A00000000002 /* MCPServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPServerTests.swift; sourceTree = "<group>"; };
 		A708F58B2E3300A300564DCF /* CommandPatternParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandPatternParser.swift; sourceTree = "<group>"; };
 		A708F58F2E333E8E00564DCF /* PatternEditorPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternEditorPanel.swift; sourceTree = "<group>"; };
+		A7CB120B70AAAAAAAA0000A2 /* DeviceTypePickerPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceTypePickerPanel.swift; sourceTree = "<group>"; };
 		A76C38712E00000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A730F7FD2AE79173009CA529 /* NeewerLightConstant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeewerLightConstant.swift; sourceTree = "<group>"; };
 		A730F7FF2AE7B8C0009CA529 /* digital-7-mono.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "digital-7-mono.ttf"; sourceTree = "<group>"; };
@@ -245,6 +247,7 @@
 			isa = PBXGroup;
 			children = (
 				A708F58F2E333E8E00564DCF /* PatternEditorPanel.swift */,
+				A7CB120B70AAAAAAAA0000A2 /* DeviceTypePickerPanel.swift */,
 				A7CF01022F00000000000002 /* CenteredFlowLayout.swift */,
 				A731DD8025A5922A00302E25 /* CollectionViewItem.swift */,
 				2A5C8AFF6A48E1F0A848AD60 /* CollectionViewItem+Gels.swift */,
@@ -489,6 +492,7 @@
 				A731DD6C25A5891E00302E25 /* Logger.swift in Sources */,
 				A7770BF42AF6F7190046E571 /* RoundedScrollView.swift in Sources */,
 				A708F5902E333E8E00564DCF /* PatternEditorPanel.swift in Sources */,
+				A7CB120B70AAAAAAAA0000A1 /* DeviceTypePickerPanel.swift in Sources */,
 				A733AEC22933185900F37DDD /* AppDelegate.swift in Sources */,
 				A708F58C2E3300A300564DCF /* CommandPatternParser.swift in Sources */,
 				A749F6FA25B3AE7E0066EB06 /* DataExtensions.swift in Sources */,

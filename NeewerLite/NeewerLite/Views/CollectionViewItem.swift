@@ -30,6 +30,7 @@ class CollectionViewItem: NSCollectionViewItem, NSTextFieldDelegate, NSTabViewDe
     private let valueTextColor: NSColor = NSColor.secondaryLabelColor
     // Add this property to your class
     private var patternEditor: PatternEditorPanel?
+    private var deviceTypePicker: DeviceTypePickerPanel?
 
     var device: NeewerLight?
 
@@ -84,7 +85,12 @@ class CollectionViewItem: NSCollectionViewItem, NSTextFieldDelegate, NSTabViewDe
                                   action: #selector(updateCmdPatternAction(_:)), keyEquivalent: "")
             item.target = self
             menu.addItem(item)
-        
+
+            item = NSMenuItem(title: NSLocalizedString("Change device type…", comment: ""),
+                              action: #selector(changeDeviceTypeAction(_:)), keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+
             if !safeDev.hasPowerCommandPattern
             {
                 var newPower = safeDev.supportNewPowerCommand
@@ -179,6 +185,61 @@ class CollectionViewItem: NSCollectionViewItem, NSTextFieldDelegate, NSTabViewDe
         }
         self.patternEditor = editor // Retain the editor
         editor.show()
+    }
+
+    @objc func changeDeviceTypeAction(_ sender: Any) {
+        guard let safeDev = self.device else { return }
+
+        var entries: [DeviceTypePickerPanel.Entry] = [
+            DeviceTypePickerPanel.Entry(type: 0, label: NSLocalizedString("Auto-detect", comment: ""))
+        ]
+        for item in ContentManager.shared.allLightDbItems() {
+            entries.append(DeviceTypePickerPanel.Entry(type: item.type,
+                                                       label: deviceTypeLabel(for: item)))
+        }
+
+        let picker = DeviceTypePickerPanel(currentType: safeDev.userLightType > 0 ? safeDev.userLightType : safeDev.lightType,
+                                           entries: entries) { [weak self] chosen in
+            guard let self = self else { return }
+            defer { self.deviceTypePicker = nil }
+            guard let chosen = chosen else { return } // Cancel
+            safeDev.setUserLightType(chosen)
+            if let appDelegate = NSApp.delegate as? AppDelegate {
+                appDelegate.saveLightsToDisk()
+                appDelegate.updateUI() // reloads cells; new type's FX/sources/CCT range take effect
+            }
+        }
+        self.deviceTypePicker = picker
+        picker.show()
+    }
+
+    /// Builds a human-readable label for a DB row. The DB has no consistent `name`
+    /// field on most rows, so we derive one from `image` filename or `link` slug.
+    private func deviceTypeLabel(for item: NeewerLightDbItem) -> String {
+        var name: String?
+
+        // 1. image filename stem, e.g. "cb120b.png" -> "CB120B"
+        let imageStem = (item.image as NSString).deletingPathExtension
+        if !imageStem.isEmpty {
+            name = imageStem.uppercased()
+        }
+
+        // 2. fall back to extracting the model from the product URL slug
+        if name == nil, let link = item.link, let url = URL(string: link) {
+            let slug = url.lastPathComponent
+            if let after = slug.range(of: "neewer-")?.upperBound {
+                let tail = slug[after...]
+                let token = tail.split(separator: "-").first.map(String.init) ?? String(tail)
+                if !token.isEmpty {
+                    name = token.uppercased()
+                }
+            }
+        }
+
+        if let n = name, !n.isEmpty {
+            return "\(n)  (type \(item.type))"
+        }
+        return "Type \(item.type)"
     }
 
     @objc func togglePowerCmdAction(_ sender: Any) {
